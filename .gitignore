@@ -1,0 +1,4 @@
+build/
+tests/firmware/
+__pycache__/
+*.pyc

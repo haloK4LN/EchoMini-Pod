@@ -1,0 +1,116 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "dev",
+      "displayName": "Development (Debug, sanitizers)",
+      "binaryDir": "${sourceDir}/build/dev",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "ECHO_SANITIZE": "ON"
+      }
+    },
+    {
+      "name": "device",
+      "displayName": "Device firmware (Cortex-M3, Release -O2)",
+      "binaryDir": "${sourceDir}/build/device",
+      "toolchainFile": "${sourceDir}/cmake/arm-none-eabi.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_FLAGS_RELEASE": "-O2",
+        "ECHO_BUILD_SIM": "OFF",
+        "ECHO_BUILD_TESTS": "OFF",
+        "ECHO_BUILD_DEVICE": "ON"
+      }
+    },
+    {
+      "name": "release",
+      "displayName": "Release firmware (device build without developer Diagnostics)",
+      "inherits": "device",
+      "binaryDir": "${sourceDir}/build/release",
+      "cacheVariables": {
+        "ECHO_RELEASE": "ON"
+      }
+    },
+    {
+      "name": "neo-sim",
+      "displayName": "Fosi DAP Neo simulator and tests (240x320 upright, mouse wheel as the wheel)",
+      "inherits": "dev",
+      "binaryDir": "${sourceDir}/build/neo-sim",
+      "cacheVariables": {
+        "ECHO_BOARD": "neo-sim"
+      }
+    },
+    {
+      "name": "neo",
+      "displayName": "Fosi DAP Neo firmware (Cortex-M3, Release -O2)",
+      "inherits": "device",
+      "binaryDir": "${sourceDir}/build/neo",
+      "cacheVariables": {
+        "ECHO_BOARD": "neo"
+      }
+    },
+    {
+      "name": "web",
+      "displayName": "Theme editor preview (WebAssembly, Release)",
+      "binaryDir": "${sourceDir}/build/web",
+      "toolchainFile": "${sourceDir}/cmake/wasm32.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "ECHO_BUILD_SIM": "OFF",
+        "ECHO_BUILD_TESTS": "OFF",
+        "ECHO_BUILD_WEB": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "dev",
+      "configurePreset": "dev"
+    },
+    {
+      "name": "device",
+      "configurePreset": "device"
+    },
+    {
+      "name": "release",
+      "configurePreset": "release"
+    },
+    {
+      "name": "neo-sim",
+      "configurePreset": "neo-sim"
+    },
+    {
+      "name": "neo",
+      "configurePreset": "neo"
+    },
+    {
+      "name": "web",
+      "configurePreset": "web",
+      "targets": [
+        "echo_preview"
+      ]
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "dev",
+      "configurePreset": "dev",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "neo-sim",
+      "configurePreset": "neo-sim",
+      "output": {
+        "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "name": "^(test_app|format|device_build|device_image_passes_the_updater_check)$"
+        }
+      }
+    }
+  ]
+}
