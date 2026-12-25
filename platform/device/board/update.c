@@ -265,12 +265,56 @@ static bool save_return_image(const UpdateStorage *storage)
     return updater_export_image(storage, write_return_chunk, NULL);
 }
 
+static bool name_starts(const char *name, const char *prefix)
+{
+    for (size_t index = 0; prefix[index] != '\0'; index++) {
+        char character = name[index];
+        if (character >= 'a' && character <= 'z') {
+            character = (char)(character - 'a' + 'A');
+        }
+        if (character != prefix[index]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool wrong_model_image(const char *path, bool small_model)
+{
+    /* 512 MB model (SD NAND, small_model) takes MINIVnnn.IMG; 8 GB model takes HIFIECnn.IMG. */
+    const char *name = path;
+    for (const char *cursor = path; *cursor != '\0'; cursor++) {
+        if (*cursor == '/') {
+            name = cursor + 1;
+        }
+    }
+    if (small_model) {
+        return name_starts(name, "HIFIEC");
+    }
+    return name_starts(name, "MINIV");
+}
+
 bool update_install_firmware(const char *path)
 {
     UpdateStorage storage;
     shared = NULL;
     if (!open_firmware(&storage, path)) {
         app_show_notice(i18n_text(STR_SETTINGS_FIRMWARE_SWITCH), i18n_text(STR_UPDATE_NOT_INSTALLED));
+        board_wait_for_key();
+        return true;
+    }
+    if (wrong_model_image(path, storage.small_model)) {
+        const char *name = path;
+        for (const char *cursor = path; *cursor != '\0'; cursor++) {
+            if (*cursor == '/') {
+                name = cursor + 1;
+            }
+        }
+        char text[MESSAGE_CAPACITY];
+        StringBuilder builder = string_builder_make(text, sizeof text);
+        const char *arguments[] = {name};
+        i18n_format(&builder, STR_UPDATE_INVALID_IMAGE, arguments, 1);
+        app_show_notice(i18n_text(STR_SETTINGS_FIRMWARE_SWITCH), text);
         board_wait_for_key();
         return true;
     }

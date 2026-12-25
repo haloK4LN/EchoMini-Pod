@@ -20,6 +20,7 @@ EchoPod is early firmware made by one person and tested on one player. It comes 
 
 - **Not yet run on a player.** Settings → System → Firmware switch (with an image in the `firmware` folder on internal storage) writes the running EchoPod image to the top level as `HIFIEC90.IMG` (512 MB model: `MINIV898.IMG`) and then installs the chosen image. FiiO's firmware is expected to find that file on its first start and install EchoPod back; that step and the 32 MiB write time haven't been checked on a player yet. If it doesn't come back, connect USB and copy a `HIFIEC90.IMG` to the top level again or use maskrom (`docs/device-recovery.md`).
 - **No image check in 006.** Firmware switch (and the root image on USB eject) writes the chosen file straight to the slots, so third-party images such as GILB's work; a wrong file also overwrites the slots and needs maskrom (`docs/device-recovery.md`) to recover. A power cut while the firmware slots are written has the same risk as any install: keep the battery charged.
+- **Model filter in 007.** The Firmware switch list hides the other model's names (`MINIV*` on the 8 GB model, `HIFIEC*` on the 512 MB model, case-insensitive), and `update_install_firmware` refuses a file named for the other model with the existing "isn't a valid image for this player" notice. Other names are still written without a check. Not yet run on a player.
 
 ## USB
 

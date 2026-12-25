@@ -349,7 +349,7 @@ The player keeps a log of the songs you play in `/.echo/history.bin` on the card
 
 ## Switching firmware from the player (Firmware switch)
 
-Settings → System → **Firmware switch** lists the files in a folder called `firmware` at the top level of internal storage. Put the image you want to install there (8 GB model: FiiO's `HIFIECnn.IMG` or another EchoPod build; 512 MB model: `MINIVnnn.IMG`; `MINIV898.IMG` for EchoPod). To try FiiO's firmware without a computer:
+Settings → System → **Firmware switch** lists the files in a folder called `firmware` at the top level of internal storage. Put the image you want to install there (8 GB model: FiiO's `HIFIECnn.IMG` or another EchoPod build; 512 MB model: `MINIVnnn.IMG`; `MINIV898.IMG` for EchoPod). The list hides the other model's names (`MINIV*` on 8 GB, `HIFIEC*` on 512 MB), and a file named for the other model is refused. To try FiiO's firmware without a computer:
 
 1. Connect the player and copy FiiO's `HIFIECnn.IMG` into the `firmware` folder (not the top level).
 2. On the player: Settings → System → Firmware switch → the file → press ▶ twice: the first press shows "Play again to install", the second starts.

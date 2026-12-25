@@ -26,10 +26,34 @@ static size_t text_length(const char *text)
     return length;
 }
 
+static bool starts_with_prefix(const char *name, const char *prefix)
+{
+    for (size_t index = 0; prefix[index] != '\0'; index++) {
+        char character = name[index];
+        if (character >= 'a' && character <= 'z') {
+            character = (char)(character - 'a' + 'A');
+        }
+        if (character != prefix[index]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool starts_with_other_model(const char *name, bool small_model)
+{
+    /* 512 MB model (SD NAND, small_model) installs MINIVnnn.IMG; 8 GB model installs HIFIECnn.IMG. */
+    if (small_model) {
+        return starts_with_prefix(name, "HIFIEC");
+    }
+    return starts_with_prefix(name, "MINIV");
+}
+
 static void list_firmware(FirmwareScreen *screen)
 {
     HalDir dir;
     HalDirEntry entry;
+    bool small_model = hal_storage_small_model();
     screen->count = 0;
     if (!hal_dir_open(&dir, FIRMWARE_DIR)) {
         return;
@@ -37,7 +61,7 @@ static void list_firmware(FirmwareScreen *screen)
     while (screen->count < FIRMWARE_SCREEN_ROWS && hal_dir_next(&dir, &entry)) {
         size_t length = text_length(entry.name);
         if (entry.directory || entry.hidden || entry.name[0] == '.' ||
-            length >= FIRMWARE_NAME_CAPACITY) {
+            length >= FIRMWARE_NAME_CAPACITY || starts_with_other_model(entry.name, small_model)) {
             continue;
         }
         char *target = screen->names[screen->count];

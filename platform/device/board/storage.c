@@ -252,6 +252,12 @@ bool hal_storage_card_ready(void)
     return mounted(CARD_VOLUME) != NULL || mounted(INTERNAL_VOLUME) != NULL;
 }
 
+bool hal_storage_small_model(void)
+{
+    EmmcInfo info;
+    return emmc_start(&info) && info.sd_nand;
+}
+
 uint64_t hal_storage_capacity_bytes(void)
 {
     FatVolume *volume = mounted(CARD_VOLUME);

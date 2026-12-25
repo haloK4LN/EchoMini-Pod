@@ -156,6 +156,7 @@ typedef struct FakeHal {
     HalUsbMode usb_mode;
     bool usb_prompt;
     bool card_missing;
+    bool small_model;
     uint8_t dac_volume;
     HalTime time;
     int time_reads;
@@ -818,6 +819,16 @@ void hal_system_set_usb_prompt(bool ask)
 bool hal_storage_card_ready(void)
 {
     return !fake.card_missing;
+}
+
+bool hal_storage_small_model(void)
+{
+    return fake.small_model;
+}
+
+void fake_hal_set_small_model(bool small)
+{
+    fake.small_model = small;
 }
 
 uint64_t hal_storage_capacity_bytes(void)

@@ -64,9 +64,22 @@ static void the_firmware_folder_is_listed(void)
     fake_hal_add_directory_entry(FIRMWARE_DIR, ".hidden", false, false);
     fake_hal_add_directory_entry(FIRMWARE_DIR, "Hidden.IMG", false, true);
     open_screen();
-    CHECK_EQUAL(2, rows());
+    CHECK_EQUAL(1, rows());
     CHECK_EQUAL(0, strcmp("HIFIEC40.IMG", label(0)));
-    CHECK_EQUAL(0, strcmp("MINIV400.IMG", label(1)));
+}
+
+static void the_512_mb_model_lists_only_miniv_files(void)
+{
+    start_empty();
+    fake_hal_set_small_model(true);
+    fake_hal_add_directory_entry(FIRMWARE_DIR, "HIFIEC40.IMG", false, false);
+    fake_hal_add_directory_entry(FIRMWARE_DIR, "MINIV400.IMG", false, false);
+    fake_hal_add_directory_entry(FIRMWARE_DIR, "hifiec90.img", false, false);
+    fake_hal_add_directory_entry(FIRMWARE_DIR, "miniv898.IMG", false, false);
+    open_screen();
+    CHECK_EQUAL(2, rows());
+    CHECK_EQUAL(0, strcmp("MINIV400.IMG", label(0)));
+    CHECK_EQUAL(0, strcmp("miniv898.IMG", label(1)));
 }
 
 static void a_missing_or_empty_folder_says_so_and_does_nothing(void)
@@ -147,6 +160,7 @@ int main(void)
 {
     static const TestCase cases[] = {
         TEST_CASE(the_firmware_folder_is_listed),
+        TEST_CASE(the_512_mb_model_lists_only_miniv_files),
         TEST_CASE(a_missing_or_empty_folder_says_so_and_does_nothing),
         TEST_CASE(the_first_play_asks_and_the_second_installs),
         TEST_CASE(moving_the_selection_forgets_the_first_play),

@@ -58,6 +58,11 @@ bool hal_storage_card_ready(void)
     return storage.card_directory != NULL;
 }
 
+bool hal_storage_small_model(void)
+{
+    return false;
+}
+
 uint64_t hal_storage_capacity_bytes(void)
 {
 #if defined(_WIN32)

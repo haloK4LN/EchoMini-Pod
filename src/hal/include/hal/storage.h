@@ -45,6 +45,7 @@ typedef struct HalDirEntry {
 } HalDirEntry;
 
 bool hal_storage_card_ready(void);
+bool hal_storage_small_model(void);
 uint64_t hal_storage_capacity_bytes(void);
 bool hal_dir_open(HalDir *dir, const char *path);
 bool hal_dir_create(const char *path);
