@@ -1,4 +1,4 @@
-# FiioEchoMiniPod
+# EchoMini-Pod
 
 适用于 **Snowsky（FiiO）Echo Mini 8 GB** 音乐播放器的第三方替换固件。
 本项目基于 **[EchoPod](https://github.com/BasilSkyWalk/echopod)** 魔改而来，保留 EchoPod 的全部功能（Cover Flow 风格浏览器、机身曲库、专辑收藏、M3U 播放列表、Up Next 队列、主题、均衡器、蓝牙、USB DAC / MTP 等），并针对个人使用习惯做了修改。
