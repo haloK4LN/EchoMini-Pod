@@ -440,6 +440,32 @@ static void finish_playing(Player *started)
     player_update(started, 100);
 }
 
+static void shuffled_playback_starts_a_new_round_instead_of_stopping(void)
+{
+    Player *started = fresh_player();
+    CHECK(player_play_list(started, back_in_black(), 0, SEED));
+    player_set_shuffle(started, SHUFFLE_SONGS, SEED);
+    for (int track = 0; track < 12; track++) {
+        finish_playing(started);
+        CHECK_EQUAL(PLAYER_PLAYING, player_status(started).state);
+        CHECK(player_status(started).has_track);
+    }
+}
+
+static void skipping_forward_at_the_end_of_a_shuffle_starts_a_new_round(void)
+{
+    Player *started = fresh_player();
+    CHECK(player_play_list(started, back_in_black(), 0, SEED));
+    player_set_shuffle(started, SHUFFLE_SONGS, SEED);
+    player_skip(started, 1);
+    CHECK_EQUAL(SHOOT_TO_THRILL, player_status(started).track);
+    int plays = fake_hal_audio_play_count();
+    player_skip(started, 1);
+    CHECK_EQUAL(PLAYER_PLAYING, player_status(started).state);
+    CHECK(player_status(started).has_track);
+    CHECK(fake_hal_audio_play_count() > plays);
+}
+
 static void an_added_song_plays_after_the_current_track(void)
 {
     Player *started = playing(0);
@@ -642,6 +668,8 @@ int main(void)
         TEST_CASE(the_following_track_is_queued_for_gapless_playback),
         TEST_CASE(a_finished_track_moves_the_queue_on),
         TEST_CASE(the_end_of_the_queue_stops_playback),
+        TEST_CASE(shuffled_playback_starts_a_new_round_instead_of_stopping),
+        TEST_CASE(skipping_forward_at_the_end_of_a_shuffle_starts_a_new_round),
         TEST_CASE(repeat_one_queues_the_same_track),
         TEST_CASE(repeat_all_wraps_back_to_the_first_track),
         TEST_CASE(skipping_forward_plays_the_next_track),

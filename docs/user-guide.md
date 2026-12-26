@@ -183,6 +183,8 @@ Settings → Buttons → **Volume buttons** changes what the rocker does on Now 
 
 At the top of an artist's, album artist's or genre's album list, **Play all** plays every song there in album order and **Shuffle all** plays them shuffled. All Songs and playlists have **Shuffle all**. Every folder that holds songs, its own or in any folder inside it, also has **Shuffle all**: it plays all of those songs shuffled. The top-level Folders list has no Shuffle all, and audiobooks and podcasts don't get one. The list still opens on the first album or song, so scroll up to reach it.
 
+Shuffled playback (Shuffle Songs, Shuffle Albums or Shuffle all) never stops at the end of a list: once every song, or every album, has played, a fresh shuffled round starts straight away with a new starting song, so Repeat doesn't need to be on. Repeat one still repeats the current song, and ordered playback keeps stopping at the end unless Repeat all is on.
+
 ## Settings
 
 Choose Settings on Home, or hold ≡ anywhere except on Now Playing. The top of the list holds the settings you change most: **Shuffle**, **Repeat**, **Bluetooth** (see Bluetooth headphones), **Equalizer** (see Equalizer) and **Sleep timer**. The rest are in five groups: ▶ opens a group, and Back goes back to Settings. Each row shows its current value, and a change applies as soon as you pick it.

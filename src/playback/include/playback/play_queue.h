@@ -61,5 +61,7 @@ bool play_queue_step(const PlayQueue *queue, PlayQueueCursor from, int direction
                      PlayQueueCursor *result);
 bool play_queue_neighbor(const PlayQueue *queue, int direction, bool wrap, PlayQueueCursor *result);
 bool play_queue_upcoming(const PlayQueue *queue, RepeatMode repeat, PlayQueueCursor *result);
+bool play_queue_shuffled(const PlayQueue *queue);
+bool play_queue_new_round(PlayQueue *queue, PlayQueueCursor *result);
 void play_queue_move_to(PlayQueue *queue, PlayQueueCursor cursor);
 PlayQueuePlace play_queue_place(const PlayQueue *queue);

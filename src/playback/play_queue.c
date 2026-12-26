@@ -1,7 +1,10 @@
 #include "playback/play_queue.h"
 
+#include "core/random.h"
+
 enum {
-    MOST_ENTRIES = UINT16_MAX
+    MOST_ENTRIES = UINT16_MAX,
+    ROUND_SEED_MIX = 0x5BD1E995
 };
 
 static bool shuffles_albums(const PlayQueue *queue)
@@ -238,6 +241,41 @@ bool play_queue_upcoming(const PlayQueue *queue, RepeatMode repeat, PlayQueueCur
         return queue->count > 0;
     }
     return play_queue_neighbor(queue, 1, repeat == REPEAT_ALL, result);
+}
+
+bool play_queue_shuffled(const PlayQueue *queue)
+{
+    return queue->plan.shuffle != SHUFFLE_OFF;
+}
+
+bool play_queue_new_round(PlayQueue *queue, PlayQueueCursor *result)
+{
+    if (!play_queue_shuffled(queue) || queue->base_count == 0) {
+        return false;
+    }
+    Random random = random_seeded(queue->plan.seed ^ ROUND_SEED_MIX);
+    PlayQueuePlan plan = queue->plan;
+    uint32_t roll = random_next(&random);
+    plan.seed = roll;
+    uint32_t next = roll % queue->base_count;
+    if (shuffles_albums(queue)) {
+        LibraryAlbum album;
+        if (!library_read_album(queue->library, next, &album)) {
+            return false;
+        }
+        plan.anchor_track = album.first_track;
+        plan.anchor_position = next;
+    } else {
+        plan.anchor_position = queue->first_track + next;
+        if (!source_track(queue, plan.anchor_position, &plan.anchor_track)) {
+            return false;
+        }
+    }
+    if (!play_queue_build(queue, queue->library, plan)) {
+        return false;
+    }
+    *result = (PlayQueueCursor){0, 0};
+    return true;
 }
 
 void play_queue_move_to(PlayQueue *queue, PlayQueueCursor cursor)

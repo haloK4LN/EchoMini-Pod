@@ -228,6 +228,36 @@ static void a_list_queue_counts_its_place_from_one(void)
     CHECK_EQUAL(2, play_queue_place(list).number);
 }
 
+static void a_shuffled_queue_starts_a_new_round_after_its_last_track(void)
+{
+    PlayQueue *songs = built(browse_root_query(BROWSE_ALL_SONGS), HUNTER, SHUFFLE_SONGS, 11);
+    uint32_t seed = songs->plan.seed;
+    PlayQueueCursor round;
+    CHECK(play_queue_new_round(songs, &round));
+    CHECK_EQUAL(0, round.position);
+    CHECK_EQUAL(1, play_queue_place(songs).number);
+    CHECK(songs->plan.seed != seed);
+    CHECK(holds_each_value_once(songs, FIXTURE_TRACKS));
+}
+
+static void an_ordered_queue_does_not_start_rounds(void)
+{
+    PlayQueue *list = built(album_tracks(BACK_IN_BLACK), SHOOT_TO_THRILL, SHUFFLE_OFF, 1);
+    PlayQueueCursor round = {0, 0};
+    CHECK(!play_queue_new_round(list, &round));
+    CHECK_EQUAL(SHOOT_TO_THRILL, current_track(list));
+}
+
+static void an_album_shuffle_starts_a_new_round_of_albums(void)
+{
+    PlayQueue *albums = built(album_tracks(BACK_IN_BLACK), HUNTER, SHUFFLE_ALBUMS, 3);
+    PlayQueueCursor round;
+    CHECK(play_queue_new_round(albums, &round));
+    CHECK_EQUAL(0, round.position);
+    CHECK_EQUAL(1, play_queue_place(albums).number);
+    CHECK(holds_each_value_once(albums, ALBUM_COUNT));
+}
+
 static void album_shuffle_counts_its_place_within_the_album(void)
 {
     PlayQueue *albums = built(album_tracks(BACK_IN_BLACK), JOGA, SHUFFLE_ALBUMS, 3);
@@ -426,6 +456,9 @@ int main(void)
         TEST_CASE(repeat_all_wraps_and_repeat_one_stays),
         TEST_CASE(previous_wraps_only_when_asked),
         TEST_CASE(shuffled_songs_start_with_the_anchor_and_keep_every_track),
+        TEST_CASE(a_shuffled_queue_starts_a_new_round_after_its_last_track),
+        TEST_CASE(an_ordered_queue_does_not_start_rounds),
+        TEST_CASE(an_album_shuffle_starts_a_new_round_of_albums),
         TEST_CASE(the_same_seed_rebuilds_the_same_order),
         TEST_CASE(different_seeds_shuffle_differently),
         TEST_CASE(a_list_queue_counts_its_place_from_one),

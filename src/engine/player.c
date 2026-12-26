@@ -236,6 +236,11 @@ static bool start_up_next(Player *player)
     return started;
 }
 
+static bool forward_loop(const Player *player)
+{
+    return player->repeat != REPEAT_OFF && !play_queue_shuffled(&player->queue);
+}
+
 static bool move_and_start(Player *player, int direction, bool wrap)
 {
     if (direction > 0 && player->up_next.count > 0 && start_up_next(player)) {
@@ -246,7 +251,8 @@ static bool move_and_start(Player *player, int direction, bool wrap)
         return start_playable(player, 0, direction, wrap);
     }
     PlayQueueCursor target;
-    if (!play_queue_neighbor(&player->queue, direction, wrap, &target)) {
+    if (!play_queue_neighbor(&player->queue, direction, wrap, &target) &&
+        !(direction > 0 && play_queue_new_round(&player->queue, &target))) {
         return false;
     }
     player->from_up_next = false;
@@ -360,7 +366,7 @@ void player_jump(Player *player, int32_t delta_ms)
     }
     uint32_t target = position + (uint32_t)delta_ms;
     if (duration > 0 && target >= duration) {
-        move_and_start(player, 1, player->repeat != REPEAT_OFF);
+        move_and_start(player, 1, forward_loop(player));
         return;
     }
     player_seek(player, target);
@@ -379,7 +385,7 @@ void player_skip(Player *player, int direction)
         restart_track(player);
         return;
     }
-    bool wrap = direction > 0 ? player->repeat != REPEAT_OFF : player->repeat == REPEAT_ALL;
+    bool wrap = direction > 0 ? forward_loop(player) : player->repeat == REPEAT_ALL;
     player->cueing = player->state == PLAYER_PAUSED;
     bool moved = move_and_start(player, direction, wrap);
     player->cueing = false;
@@ -480,7 +486,8 @@ static void advance_to_next(Player *player)
 
 static void finish_track(Player *player, bool failed)
 {
-    if (failed && move_and_start(player, 1, player->repeat != REPEAT_OFF)) {
+    if ((failed || play_queue_shuffled(&player->queue)) &&
+        move_and_start(player, 1, forward_loop(player))) {
         return;
     }
     become_idle(player);

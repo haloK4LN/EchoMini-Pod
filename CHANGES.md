@@ -1,49 +1,29 @@
-# 007 — 适配 512 MB 机型（8 GB / 512 MB 双机型支持）
+# 008 — 随机播放无限循环（Shuffle 不再播完一轮就停）
 
-基于 006 复制后修改。目标：确认并补齐 8 GB（eMMC）与 512 MB（SD NAND）两个机型的支持，让 005/006 新增的自定义功能在两款机器上都行为正确。
-
-## 支撑性结论（确认阶段）
-
-上游 EchoPod 0.14.0 起已支持 512 MB 机型，006 完整继承了这些代码：
-
-- `platform/device/board/emmc.c`：`emmc_start()` 先按 eMMC 启动，CMD1 连续 10 次无应答后改用 `sd_card_init()`（SD NAND），`emmc_is_sd_nand()` 标记机型。
-- `platform/device/board/update.c`：512 MB 机型（`info.sd_nand`）根目录找 `MINIVnnn.IMG`（000–999），安装前保存的当前镜像名为 `MINIV898.IMG`；8 GB 找 `HIFIECnn.IMG`（00–97），保存名为 `HIFIEC90.IMG`。
-- `platform/device/logic/updater.c`：`UpdateStorage.small_model` 参与原厂镜像的机型标记校验（`HIFIEC00IMG` / `MINIV100IMG` 标记，互斥）。
-- `platform/device/board/power.c`：SD NAND 机型使用不同的关机流程（电源键可再次开机）。
-- 构建产物同时生成 `HIFIEC90.IMG` 与内容相同的 `MINIV898.IMG`。
-
-但 005/006 的自定义改动有两个与机型相关的缺口：
-
-1. `firmware_screen.c` 列出 `/firmware/` 时不过滤文件：未过滤时 8 GB 机器上也会看到 512 MB 机型的 `MINIVxxx.IMG`，512 MB 机器上也会看到 8 GB 机型的 `HIFIECxx.IMG`，选错后 006 又不校验镜像，会直接写坏固件槽。
-2. 设备端没有任何地方向 app 暴露当前机型，UI 无法按机型过滤。
+基于 007 复制后修改。目标：开着 Shuffle（Shuffle Songs / Shuffle Albums / Shuffle all / Random album）时，一轮播完后自动重新洗牌继续播，不再需要额外设 Repeat all。
 
 ## 改动
 
-- `src/hal/include/hal/storage.h` + `platform/device/board/storage.c`
-  - 新增 `bool hal_storage_small_model(void)`：返回 `emmc_start(&info) && info.sd_nand`（8 GB = false，512 MB = true）。
-  - `platform/sim/sim_storage.c` 实现为恒 `false`；`tests/app/fake_hal.c/.h` 增加 `fake.small_model` 与 `fake_hal_set_small_model()`。
-- `src/app/screens/firmware_screen.c`
-  - 固件切换列表按机型过滤：8 GB 机型（eMMC）隐藏 512 MB 机型的 `MINIV*` 文件，512 MB 机型（SD NAND）隐藏 8 GB 机型的 `HIFIEC*` 文件（前缀比较不区分大小写）。其它文件名（如 `ECHOMINI.IMG`）照常显示。
-- `platform/device/board/update.c`
-  - `update_install_firmware()` 增加最后一道机型保护：文件名与当前机型不符（512 MB 机型选了 8 GB 机型的 `HIFIEC*`、8 GB 机型选了 512 MB 机型的 `MINIV*`）时拒绝写入，提示沿用既有字符串 `STR_UPDATE_INVALID_IMAGE`（"{0} isn't a valid image for this player."，已有 19 种语言翻译，未新增字符串，避免俄语/乌克兰语语言包超过 12,288 字节上限）。
-  - 该检查只按文件名，不恢复 006 已取消的 header/CRC 校验；其它第三方文件名仍直接刷写。
-- `publish.sh`：Release 同时上传 `HIFIEC90.IMG`（8 GB）与 `MINIV898.IMG`（512 MB），缺任一镜像即触发构建。
-- `tests/app/test_firmware_screen.c`：`the_firmware_folder_is_listed` 改为断言 8 GB 机型只列出 `HIFIEC40.IMG`；新增 `the_512_mb_model_lists_only_miniv_files`（512 MB 机型列出 `MINIV400.IMG`、`miniv898.IMG`，过滤 `HIFIEC40.IMG`、`hifiec90.img`）。
-- `README.md`：机型说明与更新历程补充 007。
-- 为消除误读，`firmware_screen.c` 与 `update.c` 的机型判断改为显式分支并加注释：512 MB 机型（`small_model` / SD NAND）用 `MINIV*`，8 GB 机型（eMMC）用 `HIFIEC*`。
-
-## 说明
-
-- 未新增任何机型探测逻辑，直接复用上游 `emmc.sd_nand`；8 GB 机型行为与 006 完全一致。
-- 512 MB 机型的 `MINIV898.IMG` 与 `HIFIEC90.IMG` 字节相同，仅文件名不同（上游约定：512 MB 原厂固件只认 `MINIVnnn.IMG`）。
-- 未在真机验证；512 MB 机型没有实机，仅完成 host 测试与 release 构建。
-
-## 产物
-
-- `build/release/HIFIEC90.IMG` 与 `build/release/MINIV898.IMG`（内容相同），5,242,884 字节，md5 `aae1284db1072b9889c472b90e2c468b`。
-- 尺寸：code window 156,944 / 157,292 B（348 free），loaded total 432,480 / 437,600 B（5,120 free），start-up code 11,448 / 12,288 B，USB overlay code 19,520 / 65,536 B，crc `0x120f14bb`。
+- `src/playback/include/playback/play_queue.h` + `src/playback/play_queue.c`
+  - 新增 `play_queue_shuffled()`：队列是否正在随机（`plan.shuffle != SHUFFLE_OFF`，含朗读模式强制关卡的判断）。
+  - 新增 `play_queue_new_round()`：为随机队列开新一轮——用新随机种子（由上一轮种子派生）重建洗牌顺序，并随机挑一个与当前不同的起点（歌曲模式下是随机曲目、专辑模式下是随机专辑的第一首），把游标放回 1/总数，同时写好 `anchor_position` 提示，重建保持 `play_queue_build()` 的既有约束（一轮仍覆盖全部曲目/专辑）。
+- `src/engine/player.c`
+  - `finish_track()`：随机队列播到最后一首（没有预排下一首）时不再进 idle，而是直接开新一轮继续播；非随机队列行为不变。
+  - `move_and_start()`：正向越过队尾时若 `play_queue_new_round()` 成功就用新一轮的起点，所以「下一曲」按到最后一首、快进越界、当前曲打不开被跳过，都会进入新一轮而不是停在末尾。
+  - 新增 `forward_loop()`：随机模式下 Repeat all 也改走新一轮（每轮重新洗牌），有序队列的 Repeat all 仍按原样回绕；`player_skip()` / `player_jump()` / `finish_track()` 统一使用。
+- 行为说明：
+  - Shuffle 开着时不需要 Repeat all，会一直随机播下去；单曲/单专辑的随机队列也能循环（退化为一直重复）。
+  - Repeat one 仍只重复当前曲目；Shuffle off 时排队的停止 / 回绕行为与 007 完全一致。
+  - 新一轮起点随机，不保证与上一首不同（小概率等于刚播完的那首，曲目/专辑越少越容易遇到）。
+  - 从 Up Next 排队的曲目仍优先于队列（原有行为不变）。
 
 ## 测试
 
-- host（`/tmp/host007`）：`test_firmware_screen` 8/8（新增 `the_512_mb_model_lists_only_miniv_files`）、`test_sim_storage` 10/10、`test_fat_create` 18/18、`test_language_packs` 5/5、`test_i18n` 6/6、`test_app` 234/238（004 遗留失败不变）。
-- `lang_pack.py --check` 通过（未新增字符串，各语言包体积不变）。
+- host（`/tmp/host008`，clang）：`test_play_queue` 29/29（新增 `a_shuffled_queue_starts_a_new_round_after_its_last_track`、`an_ordered_queue_does_not_start_rounds`、`an_album_shuffle_starts_a_new_round_of_albums`）；`test_player` 55/55（新增 `shuffled_playback_starts_a_new_round_instead_of_stopping`（连播 12 首不进 idle）、`skipping_forward_at_the_end_of_a_shuffle_starts_a_new_round`）；`test_browse_screen` 14/14、`test_up_next_screen` 14/14、`test_resume_state` 9/9、`test_cover_flow_order` 7/7、`test_spoken_word` 25/25；`test_app` 234/238（与 007 相同的 4 个 004 遗留失败）。
+- 模拟器实测（`./run-sim.sh 008 --headless --frames 3300 --keys play`，TF 卡放 3 首 2 秒 FLAC）：52 秒后仍在播放（Now Playing 显示曲目与进度）；同条件下的 007 早已停住。
+
+## 产物
+
+- `build/release/HIFIEC90.IMG` 与 `build/release/MINIV898.IMG`（内容相同），5,242,884 字节，md5 `8f65dfbb04bb2d74eb54294af0e8e9a3`，crc `0x61e8d0d1`。
+- 尺寸：code window 157,168 / 157,292 B（124 free），loaded total 432,704 / 437,600 B（4,896 free），resident tables 18,420 / 18,432 B（12 free），rescan overlay 85,944 / 86,016 B（72 free），.high_ram 69,276 / 72,192 B（2,916 free）。
+- 未新增界面字符串，语言包不变。
