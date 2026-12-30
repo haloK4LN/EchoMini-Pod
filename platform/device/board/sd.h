@@ -16,6 +16,8 @@ typedef struct SdHealth {
 
 bool sd_start(BlockDevice *device);
 bool sd_prepare(BlockDevice *device);
+bool sd_card_inserted(void);
+void sd_reset(void);
 SdHealth sd_health(void);
 uint32_t sd_sector_count(void);
 bool sd_read(void *context, uint32_t lba, uint32_t count, void *buffer);

@@ -66,6 +66,10 @@ static FatVolume *mounted(int which)
 static FatVolume *volume_for(const char **path, int *which)
 {
     const char *inside = volume_internal_path(*path);
+    if (inside == NULL && (*path)[0] == '/' && (*path)[1] == '.' && (*path)[2] == 'e' &&
+        (*path)[3] == 'c' && (*path)[4] == 'h' && (*path)[5] == 'o' && (*path)[6] == '/') {
+        inside = *path;
+    }
     if (inside != NULL) {
         *which = INTERNAL_VOLUME;
         *path = inside;
@@ -223,6 +227,21 @@ HalReserveResult hal_file_reserve(const char *path, uint32_t size)
 HalReserveResult hal_file_grow(const char *path, uint32_t size)
 {
     return change_volume(fat_grow, path, size);
+}
+
+bool storage_card_changed(void)
+{
+    static bool known;
+    static bool inserted;
+    bool now = sd_card_inserted();
+    bool changed = known && now != inserted;
+    inserted = now;
+    known = true;
+    if (changed) {
+        storage_reset();
+        sd_reset();
+    }
+    return changed;
 }
 
 void storage_reset(void)

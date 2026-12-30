@@ -87,6 +87,7 @@ uint32_t fat_exfat_utc_stamp(uint32_t timestamp, uint8_t utc_offset);
 bool fat_open_directory(FatVolume *volume, const char *path, FatDirCursor *cursor);
 bool fat_next_entry(FatVolume *volume, FatDirCursor *cursor, FatDirEntry *entry);
 bool fat_open(FatVolume *volume, const char *path, FatFile *file);
+bool fat_delete(FatVolume *volume, const char *path);
 bool fat_read(FatVolume *volume, FatFile *file, uint32_t offset, void *buffer, uint32_t length);
 bool fat_write(FatVolume *volume, FatFile *file, uint32_t offset, const void *bytes,
                uint32_t length);

@@ -102,6 +102,16 @@ static void start_card_detect(void)
     board_delay_ms(DETECT_SETTLE_MS);
 }
 
+bool sd_card_inserted(void)
+{
+    return host_card_present(NULL);
+}
+
+void sd_reset(void)
+{
+    ready = false;
+}
+
 static void power_controller(void)
 {
     cru_gate(GATE_SD_BUS, true);

@@ -372,6 +372,10 @@ void board_main(void)
             app_step();
         }
         board_display_service();
+        if (storage_card_changed()) {
+            app_start();
+            app_request_rescan_if_music_changed();
+        }
         check_usb();
         sleep_while_idle(pass_started_ms);
     }

@@ -211,6 +211,9 @@ static void install(const UpdateFile *update, const UpdateStorage *storage, bool
     bool installed = updater_install(update, storage, (UpdateProgress){report, NULL});
     remember(outcome(installed ? HAL_UPDATE_INSTALLED : HAL_UPDATE_FAILED, (uint8_t)last_percent));
     if (installed) {
+        if (shared != NULL) {
+            fat_delete(&volume, update_path);
+        }
         app_show_notice(i18n_text(stock ? STR_UPDATE_FIIO_INSTALLED : STR_UPDATE_INSTALLED),
                         i18n_text(STR_RESCAN_RESTART_NEEDED));
         uint32_t started = hal_clock_milliseconds();
@@ -288,10 +291,7 @@ static bool wrong_model_image(const char *path, bool small_model)
             name = cursor + 1;
         }
     }
-    if (small_model) {
-        return name_starts(name, "HIFIEC");
-    }
-    return name_starts(name, "MINIV");
+    return name_starts(name, small_model ? "HIFIEC" : "MINIV");
 }
 
 bool update_install_firmware(const char *path)

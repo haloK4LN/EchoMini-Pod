@@ -442,3 +442,17 @@ bool fat_write(FatVolume *volume, FatFile *file, uint32_t offset, const void *by
     }
     return true;
 }
+
+bool fat_delete(FatVolume *volume, const char *path)
+{
+    if (volume->type == FAT_TYPE_EXFAT || path[0] != '/' || path[1] == '\0') {
+        return false;
+    }
+    FatFile found;
+    if (!fat_open(volume, path, &found)) {
+        return false;
+    }
+    FatFile root = fat_root_directory(volume);
+    uint8_t mark = ENTRY_DELETED;
+    return fat_write(volume, &root, volume->found_entry * 32u, &mark, 1);
+}
