@@ -364,3 +364,4 @@ STR_SETTINGS_BUTTONS = Painikkeet
 STR_SETTINGS_SYSTEM = Järjestelmä
 STR_MENU_CHAPTERS = Luvut
 STR_SETTINGS_PLAY_MODE_ICONS = Sekoitus- ja kertauskuvakkeet
+STR_LIBRARY_TF_CARD = TF-kortti

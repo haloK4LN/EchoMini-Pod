@@ -21,7 +21,8 @@ enum {
 enum {
     CARD_VOLUME,
     INTERNAL_VOLUME,
-    VOLUME_COUNT
+    VOLUME_COUNT,
+    VIRTUAL_VOLUME
 };
 
 typedef enum MountState {
@@ -40,7 +41,7 @@ static uint8_t file_volume[OPEN_FILE_CAPACITY];
 static FatDirCursor dirs[OPEN_DIR_CAPACITY];
 static bool dir_in_use[OPEN_DIR_CAPACITY];
 static uint8_t dir_volume[OPEN_DIR_CAPACITY];
-static bool owes_internal[OPEN_DIR_CAPACITY];
+static uint8_t virtual_step[OPEN_DIR_CAPACITY];
 static FatDirEntry listed;
 
 static bool start_device(int which, BlockDevice *device)
@@ -66,14 +67,19 @@ static FatVolume *mounted(int which)
 static FatVolume *volume_for(const char **path, int *which)
 {
     const char *inside = volume_internal_path(*path);
-    if (inside == NULL && (*path)[0] == '/' && (*path)[1] == '.' && (*path)[2] == 'e' &&
-        (*path)[3] == 'c' && (*path)[4] == 'h' && (*path)[5] == 'o' && (*path)[6] == '/') {
+    int target = INTERNAL_VOLUME;
+    if (inside == NULL) {
+        inside = volume_card_path(*path);
+        target = CARD_VOLUME;
+    }
+    if (inside == NULL && (*path)[0] == '/' && (*path)[1] == '.') {
         inside = *path;
+        target = INTERNAL_VOLUME;
     }
     if (inside != NULL) {
-        *which = INTERNAL_VOLUME;
+        *which = target;
         *path = inside;
-        return mounted(INTERNAL_VOLUME);
+        return mounted(target);
     }
     FatVolume *card = mounted(CARD_VOLUME);
     if (card != NULL) {
@@ -132,20 +138,6 @@ void hal_file_close(HalFile *file)
     file->handle = -1;
 }
 
-bool hal_file_write(const char *path, const void *bytes, uint32_t length)
-{
-    FatFile file;
-    int which = CARD_VOLUME;
-    FatVolume *volume = volume_for(&path, &which);
-    if (volume == NULL || !fat_open(volume, path, &file)) {
-        return false;
-    }
-    board_start_record_step(HAL_START_STEP_CARD_WRITE);
-    bool written = fat_write(volume, &file, 0, bytes, length);
-    board_start_record_step_done();
-    return written;
-}
-
 bool hal_file_write_at(const char *path, uint32_t offset, const void *bytes, uint32_t length)
 {
     FatFile file;
@@ -158,6 +150,11 @@ bool hal_file_write_at(const char *path, uint32_t offset, const void *bytes, uin
     bool written = fat_write(volume, &file, offset, bytes, length);
     board_start_record_step_done();
     return written;
+}
+
+bool hal_file_write(const char *path, const void *bytes, uint32_t length)
+{
+    return hal_file_write_at(path, 0, bytes, length);
 }
 
 static BlockDevice card_device;
@@ -290,46 +287,61 @@ uint64_t hal_storage_capacity_bytes(void)
     return (uint64_t)volume->cluster_count * sectors_per_cluster * FAT_SECTOR_SIZE;
 }
 
+static bool virtual_entry(int slot)
+{
+    if (virtual_step[slot] >= 2) {
+        return false;
+    }
+    const char *name = virtual_step[slot]++ == 0 ? VOLUME_INTERNAL_NAME : VOLUME_CARD_NAME;
+    listed.file.directory = true;
+    listed.hidden = false;
+    listed.modified = 0;
+    size_t index = 0;
+    for (; name[index] != '\0'; index++) {
+        listed.name[index] = name[index];
+    }
+    listed.name[index] = '\0';
+    return true;
+}
+
 bool hal_dir_open(HalDir *dir, const char *path)
 {
     dir->handle = -1;
     int slot = free_dir_slot();
+    if (slot < 0) {
+        return false;
+    }
+    if (path[0] == '/' && path[1] == '\0') {
+        if (mounted(CARD_VOLUME) == NULL && mounted(INTERNAL_VOLUME) == NULL) {
+            return false;
+        }
+        virtual_step[slot] = 0;
+        dir_volume[slot] = VIRTUAL_VOLUME;
+        dir_in_use[slot] = true;
+        dir->handle = slot;
+        return true;
+    }
     int which = CARD_VOLUME;
-    FatVolume *volume = slot < 0 ? NULL : volume_for(&path, &which);
+    FatVolume *volume = volume_for(&path, &which);
     if (volume == NULL || !fat_open_directory(volume, path, &dirs[slot])) {
         return false;
     }
     dir_in_use[slot] = true;
     dir_volume[slot] = (uint8_t)which;
-    owes_internal[slot] = which == CARD_VOLUME && path[0] == '/' && path[1] == '\0';
     dir->handle = slot;
-    return true;
-}
-
-static bool list_internal_folder(int slot)
-{
-    if (!owes_internal[slot]) {
-        return false;
-    }
-    owes_internal[slot] = false;
-    if (mounted(INTERNAL_VOLUME) == NULL) {
-        return false;
-    }
-    listed.file.directory = true;
-    listed.hidden = false;
-    listed.modified = 0;
-    for (size_t index = 0; index <= VOLUME_INTERNAL_NAME_LENGTH; index++) {
-        listed.name[index] = VOLUME_INTERNAL_NAME[index];
-    }
     return true;
 }
 
 bool hal_dir_next(HalDir *dir, HalDirEntry *entry)
 {
     int slot = dir->handle;
-    if (slot < 0 || slot >= OPEN_DIR_CAPACITY || !dir_in_use[slot] ||
-        (!fat_next_entry(&volumes[dir_volume[slot]], &dirs[slot], &listed) &&
-         !list_internal_folder(slot))) {
+    if (slot < 0 || slot >= OPEN_DIR_CAPACITY || !dir_in_use[slot]) {
+        return false;
+    }
+    bool found = dir_volume[slot] == VIRTUAL_VOLUME
+                     ? virtual_entry(slot)
+                     : fat_next_entry(&volumes[dir_volume[slot]], &dirs[slot], &listed);
+    if (!found) {
         return false;
     }
     entry->directory = listed.file.directory;

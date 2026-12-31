@@ -33,15 +33,15 @@ static void start_empty(void)
 static void start_card(void)
 {
     start_empty();
-    add_folder("/", "Rock");
-    add_folder("/", "Jazz");
-    add_folder("/", ".echo");
-    add_folder("/", "Audiobooks");
-    add_folder("/", "podcast");
-    add_folder("/", "System Volume Information");
-    fake_hal_add_directory_entry("/", "$RECYCLE.BIN", true, true);
-    fake_hal_add_directory_entry("/", "Root Song.flac", false, false);
-    add_folder("/", "Classical");
+    add_folder("/:tf", "Rock");
+    add_folder("/:tf", "Jazz");
+    add_folder("/:tf", ".echo");
+    add_folder("/:tf", "Audiobooks");
+    add_folder("/:tf", "podcast");
+    add_folder("/:tf", "System Volume Information");
+    fake_hal_add_directory_entry("/:tf", "$RECYCLE.BIN", true, true);
+    fake_hal_add_directory_entry("/:tf", "Root Song.flac", false, false);
+    add_folder("/:tf", "Classical");
 }
 
 static Screen *init_screen(void)
@@ -135,15 +135,14 @@ static void the_summary_lists_the_card_once_before_the_screen_opens(void)
     init_screen();
     int opens = fake_hal_dir_open_count();
     CHECK(summary_is("All"));
-    CHECK_EQUAL(opens + 1, fake_hal_dir_open_count());
+    CHECK_EQUAL(opens + 2, fake_hal_dir_open_count());
     CHECK(summary_is("All"));
-    CHECK_EQUAL(opens + 1, fake_hal_dir_open_count());
+    CHECK_EQUAL(opens + 2, fake_hal_dir_open_count());
 }
 
 static void internal_storage_folders_follow_the_cards_with_its_name(void)
 {
     start_card();
-    add_folder("/", ":internal");
     add_folder("/:internal", "Podcasts");
     add_folder("/:internal", "Albums");
     add_folder("/:internal", "System Volume Information");
@@ -160,7 +159,7 @@ static void internal_storage_folders_follow_the_cards_with_its_name(void)
     MusicFolders stored = saved();
     CHECK_EQUAL(1u, stored.count);
     CHECK_EQUAL(key_of("/:internal", "Albums"), stored.keys[0]);
-    CHECK(key_of("/", "Albums") != stored.keys[0]);
+    CHECK(key_of("/:tf", "Albums") != stored.keys[0]);
 }
 
 static void unticking_a_folder_saves_it_and_asks_for_a_rescan(void)
@@ -176,7 +175,7 @@ static void unticking_a_folder_saves_it_and_asks_for_a_rescan(void)
     CHECK(rescan_requested);
     MusicFolders stored = saved();
     CHECK_EQUAL(1u, stored.count);
-    CHECK_EQUAL(key_of("/", "Jazz"), stored.keys[0]);
+    CHECK_EQUAL(key_of("/:tf", "Jazz"), stored.keys[0]);
     open_screen();
     CHECK(ticked(0));
     CHECK(!ticked(1));
@@ -198,7 +197,7 @@ static void leaving_without_a_change_saves_nothing(void)
 static void ticking_a_folder_again_brings_it_back(void)
 {
     start_card();
-    MusicFolders stored = {.count = 1, .keys = {key_of("/", "Rock")}};
+    MusicFolders stored = {.count = 1, .keys = {key_of("/:tf", "Rock")}};
     store(&stored);
     open_screen();
     CHECK(!ticked(2));
@@ -222,7 +221,7 @@ static void folders_not_on_the_list_keep_their_choice(void)
     tap(KEY_BACK);
     MusicFolders kept = saved();
     CHECK_EQUAL(3u, kept.count);
-    CHECK_EQUAL(key_of("/", "Classical"), kept.keys[0]);
+    CHECK_EQUAL(key_of("/:tf", "Classical"), kept.keys[0]);
     CHECK_EQUAL(key_of("/:internal", "Albums"), kept.keys[1]);
     CHECK_EQUAL(7u, kept.keys[2]);
 }
@@ -233,7 +232,7 @@ static void at_most_thirty_two_folders_are_listed(void)
     start_empty();
     for (int index = 0; index < MANY_FOLDERS; index++) {
         snprintf(names[index], sizeof names[index], "F%02d", MANY_FOLDERS - 1 - index);
-        add_folder("/", names[index]);
+        add_folder("/:tf", names[index]);
     }
     open_screen();
     CHECK_EQUAL(FOLDERS_SCREEN_ROWS, rows());
@@ -248,7 +247,7 @@ static void long_names_share_the_name_space(void)
     for (int index = 0; index < LONG_FOLDERS; index++) {
         memset(names[index], 'a' + index, LONG_NAME);
         names[index][LONG_NAME] = '\0';
-        add_folder("/", names[index]);
+        add_folder("/:tf", names[index]);
     }
     open_screen();
     CHECK(rows() >= FOLDER_NAMES_CAPACITY / (LONG_NAME + 1));
@@ -262,7 +261,7 @@ static void long_names_share_the_name_space(void)
 static void an_empty_card_says_so(void)
 {
     start_empty();
-    fake_hal_add_directory_entry("/", "Root Song.flac", false, false);
+    fake_hal_add_directory_entry("/:tf", "Root Song.flac", false, false);
     open_screen();
     CHECK_EQUAL(1, rows());
     CHECK_EQUAL(0, strcmp("No folders on the card", label(0)));

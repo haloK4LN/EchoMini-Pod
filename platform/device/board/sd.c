@@ -94,14 +94,6 @@ static uint32_t host_now_ms(void *context)
 static const SdHost HOST = {host_command,      host_set_clock, host_set_bus_width, host_delay,
                             host_card_present, host_stop,      host_now_ms,        NULL};
 
-static void start_card_detect(void)
-{
-    register_write(GRF_BASE + GRF_DETECT_MUX, GRF_DETECT_MUX_VALUE);
-    gpio_input(CARD_DETECT);
-    register_write(GRF_BASE + GRF_DETECT_PULL, GRF_DETECT_PULL_VALUE);
-    board_delay_ms(DETECT_SETTLE_MS);
-}
-
 bool sd_card_inserted(void)
 {
     return host_card_present(NULL);
@@ -110,6 +102,14 @@ bool sd_card_inserted(void)
 void sd_reset(void)
 {
     ready = false;
+}
+
+static void start_card_detect(void)
+{
+    register_write(GRF_BASE + GRF_DETECT_MUX, GRF_DETECT_MUX_VALUE);
+    gpio_input(CARD_DETECT);
+    register_write(GRF_BASE + GRF_DETECT_PULL, GRF_DETECT_PULL_VALUE);
+    board_delay_ms(DETECT_SETTLE_MS);
 }
 
 static void power_controller(void)

@@ -25,6 +25,7 @@ AUDIO_SUFFIXES = {".flac", ".ogg", ".opus", ".mp3", ".m4a", ".m4b", ".wav", ".wm
 PLAYLIST_SUFFIXES = {".m3u", ".m3u8"}
 URL_MARKER = "://"
 SPOKEN_FOLDERS = {b"audiobooks", b"audiobook", b"podcasts", b"podcast"}
+CARD_FOLDER = ":tf"
 INTERNAL_FOLDER = ":internal"
 FOLDERS_NAME = "folders.bin"
 FOLDERS_MAGIC = b"EMMF"
@@ -187,7 +188,8 @@ def first_tag(tags, key):
 
 
 def folder_album(path):
-    return "" if str(path.parent) == INTERNAL_FOLDER else path.parent.name
+    parent = str(path.parent)
+    return "" if parent in (INTERNAL_FOLDER, CARD_FOLDER) else path.parent.name
 
 
 def chapter_count(audio):
@@ -451,6 +453,8 @@ def resolve_playlists(raw_playlists, tracks):
 
 def spoken_of(track):
     parts = track.path.lstrip("/").split("/")
+    if len(parts) > 1 and parts[0] in (INTERNAL_FOLDER, CARD_FOLDER):
+        parts = parts[1:]
     return int(len(parts) > 1 and parts[0].encode("utf-8").lower() in SPOKEN_FOLDERS)
 
 
@@ -797,12 +801,17 @@ class MusicRoots:
 
     def __truediv__(self, relative):
         text = str(relative)
-        if self.internal is not None and text.split("/", 1)[0] == INTERNAL_FOLDER:
+        top = text.split("/", 1)[0]
+        if self.internal is not None and top == INTERNAL_FOLDER:
             return self.internal / text[len(INTERNAL_FOLDER) + 1:]
+        if top == CARD_FOLDER:
+            return self.card / text[len(CARD_FOLDER) + 1:]
         return self.card / text
 
     def files(self, suffixes):
-        found = [(path, self.card, path, "") for path in visible_files(self.card, suffixes)
+        found = [(self.card.joinpath(CARD_FOLDER, path.relative_to(self.card)),
+                  self.card, path, CARD_FOLDER)
+                 for path in visible_files(self.card, suffixes)
                  if not self.left_out(self.card, path, False)]
         if self.internal is not None:
             found += [(self.card.joinpath(INTERNAL_FOLDER, path.relative_to(self.internal)),

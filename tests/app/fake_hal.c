@@ -1168,6 +1168,19 @@ const HalBluetoothStatus *hal_bluetooth_status(void)
     return &fake.bluetooth;
 }
 
+static bool same_dir_path(const char *left, const char *right)
+{
+    size_t left_length = strlen(left);
+    size_t right_length = strlen(right);
+    while (left_length > 1 && left[left_length - 1] == '/') {
+        left_length--;
+    }
+    while (right_length > 1 && right[right_length - 1] == '/') {
+        right_length--;
+    }
+    return left_length == right_length && strncmp(left, right, left_length) == 0;
+}
+
 bool hal_dir_open(HalDir *dir, const char *path)
 {
     fake.dir_opens++;
@@ -1181,7 +1194,7 @@ bool hal_dir_open(HalDir *dir, const char *path)
         return true;
     }
     for (int index = 0; index < fake.dir_count; index++) {
-        if (strcmp(fake.dir_entries[index].path, path) == 0) {
+        if (same_dir_path(fake.dir_entries[index].path, path)) {
             dir->handle = 0;
             return true;
         }
@@ -1255,7 +1268,7 @@ bool hal_dir_next(HalDir *dir, HalDirEntry *entry)
     }
     while (fake.dir_index < fake.dir_count) {
         FakeDirEntry *source = &fake.dir_entries[fake.dir_index++];
-        if (strcmp(source->path, fake.dir_path) != 0) {
+        if (!same_dir_path(source->path, fake.dir_path)) {
             continue;
         }
         *entry = (HalDirEntry){0};

@@ -365,3 +365,4 @@ STR_SETTINGS_BUTTONS = Knoppen
 STR_SETTINGS_SYSTEM = Systeem
 STR_MENU_CHAPTERS = Hoofdstukken
 STR_SETTINGS_PLAY_MODE_ICONS = Shuffle- en herhaalpictogrammen
+STR_LIBRARY_TF_CARD = TF-kaart

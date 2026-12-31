@@ -8,6 +8,7 @@
 #include "check.h"
 #include "core/hash.h"
 #include "core/key_tracker.h"
+#include "core/volume_path.h"
 #include "default_theme.h"
 #include "engine/clock_store.h"
 #include "engine/folders_store.h"
@@ -1347,10 +1348,11 @@ static void a_refused_track_says_why_it_was_skipped(void)
 static void music_folders_leaves_an_unticked_folder_out_of_the_rescan(void)
 {
     start_app_with_library();
-    fake_hal_add_directory_entry("/", "Rock", true, false);
-    fake_hal_add_directory_entry("/", "Jazz", true, false);
+    fake_hal_add_directory_entry("/", VOLUME_CARD_NAME, true, false);
+    fake_hal_add_directory_entry("/:tf", "Rock", true, false);
+    fake_hal_add_directory_entry("/:tf", "Jazz", true, false);
     fake_hal_add_file(MUSIC_CHECK_PATH, NULL, 4096);
-    fake_hal_watch_dir("/Rock/");
+    fake_hal_watch_dir("/:tf/Rock/");
     app_request_rescan();
     step();
     CHECK(toast_is("Library: 0 tracks"));
@@ -1360,7 +1362,7 @@ static void music_folders_leaves_an_unticked_folder_out_of_the_rescan(void)
     CHECK(title_is("Music folders"));
     move_down(1);
     tap(KEY_PLAY);
-    fake_hal_watch_dir("/Rock/");
+    fake_hal_watch_dir("/:tf/Rock/");
     tap(KEY_BACK);
     step();
     CHECK(toast_is("Library: 0 tracks"));
@@ -1382,8 +1384,9 @@ static void toggling_music_folders_again_and_again_keeps_rescanning(void)
 {
     start_app_with_library();
     fake_hal_set_open_file_limit(8);
-    fake_hal_add_directory_entry("/", "Rock", true, false);
-    fake_hal_add_directory_entry("/", "Jazz", true, false);
+    fake_hal_add_directory_entry("/", VOLUME_CARD_NAME, true, false);
+    fake_hal_add_directory_entry("/:tf", "Rock", true, false);
+    fake_hal_add_directory_entry("/:tf", "Jazz", true, false);
     fake_hal_add_file(MUSIC_CHECK_PATH, NULL, 4096);
     int held = fake_hal_open_files();
     for (int cycle = 0; cycle < 6; cycle++) {

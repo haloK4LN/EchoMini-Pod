@@ -18,7 +18,7 @@ enum {
     MINIMUM_ROOM = 8
 };
 
-static const char CARD_ROOT[] = "/";
+static const char CARD_ROOT[] = "/" VOLUME_CARD_NAME;
 static const char INTERNAL_ROOT[] = "/" VOLUME_INTERNAL_NAME;
 static const char CHECK_MARK[] = "\xE2\x9C\x93";
 
@@ -73,14 +73,13 @@ static void add_row(FoldersScreen *folders, const MusicFolders *stored, const ch
     folders->rows[at] = row;
 }
 
-static bool list_root(FoldersScreen *folders, const MusicFolders *stored, const char *root)
+static void list_root(FoldersScreen *folders, const MusicFolders *stored, const char *root)
 {
     HalDir dir;
     HalDirEntry entry;
-    bool internal = false;
     int first = folders->count;
     if (!hal_dir_open(&dir, root)) {
-        return false;
+        return;
     }
     while (hal_dir_next(&dir, &entry)) {
         size_t length = text_length(entry.name);
@@ -89,14 +88,11 @@ static bool list_root(FoldersScreen *folders, const MusicFolders *stored, const 
             !music_fingerprint_counts(entry.name, true)) {
             continue;
         }
-        if (card && volume_is_internal_name(entry.name, length)) {
-            internal = true;
-        } else if (!card || spoken_kind_of_name(entry.name, length) == SPOKEN_NONE) {
+        if (!card || spoken_kind_of_name(entry.name, length) == SPOKEN_NONE) {
             add_row(folders, stored, root, entry.name, first);
         }
     }
     hal_dir_close(&dir);
-    return internal;
 }
 
 static void list_folders(FoldersScreen *folders)
@@ -105,9 +101,8 @@ static void list_folders(FoldersScreen *folders)
     folders_store_load(&stored);
     folders->count = 0;
     folders->used = 0;
-    if (list_root(folders, &stored, CARD_ROOT)) {
-        (void)list_root(folders, &stored, INTERNAL_ROOT);
-    }
+    list_root(folders, &stored, CARD_ROOT);
+    list_root(folders, &stored, INTERNAL_ROOT);
     folders->listed = true;
 }
 

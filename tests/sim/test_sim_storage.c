@@ -29,7 +29,7 @@ static Found find(const char *path, const char *name)
 static void the_card_root_lists_its_folders(void)
 {
     sim_storage_configure(ECHO_FIXTURE_DIR, NULL);
-    Found flac = find("/", "flac");
+    Found flac = find("/:tf", "flac");
     CHECK(flac.found);
     CHECK(flac.entry.directory);
 }
@@ -37,12 +37,12 @@ static void the_card_root_lists_its_folders(void)
 static void a_folder_lists_its_files_with_sizes(void)
 {
     sim_storage_configure(ECHO_FIXTURE_DIR, NULL);
-    Found file = find("/flac", "big_blocks_16.flac");
+    Found file = find("/:tf/flac", "big_blocks_16.flac");
     CHECK(file.found);
     CHECK(!file.entry.directory);
     CHECK(file.entry.size > 0);
-    CHECK(!find("/flac", ".").found);
-    CHECK(!find("/flac", "..").found);
+    CHECK(!find("/:tf/flac", ".").found);
+    CHECK(!find("/:tf/flac", "..").found);
 }
 
 static void a_missing_folder_does_not_open(void)
@@ -96,27 +96,26 @@ static void use_both_drives(void)
     sim_storage_configure_internal(ECHO_FIXTURE_DIR "/tags");
 }
 
-static void internal_storage_is_the_last_folder_of_the_card_root(void)
+static void the_root_lists_internal_storage_then_the_card(void)
 {
     use_both_drives();
     HalDir dir;
     static HalDirEntry entry;
-    static char last[HAL_NAME_CAPACITY];
-    int internal_folders = 0;
+    static char names[2][HAL_NAME_CAPACITY];
+    int count = 0;
     CHECK(hal_dir_open(&dir, "/"));
-    while (hal_dir_next(&dir, &entry)) {
-        internal_folders += strcmp(entry.name, VOLUME_INTERNAL_NAME) == 0;
-        strcpy(last, entry.name);
+    while (hal_dir_next(&dir, &entry) && count < 2) {
+        strcpy(names[count++], entry.name);
+        CHECK(entry.directory);
+        CHECK_EQUAL(0u, entry.size);
+        CHECK_EQUAL(0u, entry.modified);
     }
     hal_dir_close(&dir);
-    CHECK_EQUAL(1, internal_folders);
-    CHECK(strcmp(last, VOLUME_INTERNAL_NAME) == 0);
-    Found internal = find("/", VOLUME_INTERNAL_NAME);
-    CHECK(internal.entry.directory);
-    CHECK_EQUAL(0u, internal.entry.size);
-    CHECK_EQUAL(0u, internal.entry.modified);
-    CHECK(!find("/Artist A", VOLUME_INTERNAL_NAME).found);
+    CHECK_EQUAL(2, count);
+    CHECK(strcmp(names[0], VOLUME_INTERNAL_NAME) == 0);
+    CHECK(strcmp(names[1], VOLUME_CARD_NAME) == 0);
     CHECK(!find("/:internal", VOLUME_INTERNAL_NAME).found);
+    CHECK(!find("/:tf", VOLUME_CARD_NAME).found);
 }
 
 static void internal_paths_read_the_internal_drive(void)
@@ -160,6 +159,7 @@ static void without_internal_storage_nothing_is_listed(void)
     sim_storage_configure(ECHO_FIXTURE_DIR "/scan_music", NULL);
     HalDir dir;
     CHECK(!find("/", VOLUME_INTERNAL_NAME).found);
+    CHECK(find("/", VOLUME_CARD_NAME).found);
     CHECK(!hal_dir_open(&dir, "/:internal"));
 }
 
@@ -171,7 +171,7 @@ int main(void)
         TEST_CASE(a_missing_folder_does_not_open),
         TEST_CASE(a_read_after_an_overwrite_sees_the_new_bytes),
         TEST_CASE(a_file_grows_and_keeps_its_bytes),
-        TEST_CASE(internal_storage_is_the_last_folder_of_the_card_root),
+        TEST_CASE(the_root_lists_internal_storage_then_the_card),
         TEST_CASE(internal_paths_read_the_internal_drive),
         TEST_CASE(the_player_never_writes_to_internal_storage),
         TEST_CASE(without_internal_storage_nothing_is_listed),

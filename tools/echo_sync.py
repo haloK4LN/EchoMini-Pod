@@ -39,6 +39,7 @@ ART_NAMES = frozenset(f"{stem}{suffix}".encode("ascii")
                       for stem in cover_export.FOLDER_IMAGE_STEMS
                       for suffix in cover_export.FOLDER_IMAGE_SUFFIXES)
 SYSTEM_FOLDER = b"system volume information"
+CARD_NAME = library_index.CARD_FOLDER.encode("ascii")
 INTERNAL_NAME = library_index.INTERNAL_FOLDER.encode("ascii")
 INTERNAL_LABEL = "ECHO MINI"
 UNIX_EPOCH = datetime(1970, 1, 1)
@@ -145,7 +146,7 @@ def fingerprint_counts(name, directory):
 def left_out(folder, name, excluded):
     if not excluded:
         return False
-    if folder == b"/":
+    if folder == b"/" + CARD_NAME:
         return library_index.folder_key(name) in excluded
     return folder == b"/" + INTERNAL_NAME and library_index.folder_key(name, True) in excluded
 
@@ -227,20 +228,21 @@ def host_lister(volume):
 
 def drives_lister(card, volume, internal):
     card_lister = host_lister(volume)
-    if internal is None:
-        return card_lister
-    internal_lister = host_lister(internal.volume)
+    internal_lister = None if internal is None else host_lister(internal.volume)
     top = str(card)
 
     def list_folder(location):
         if isinstance(location, tuple):
+            if internal_lister is None:
+                return []
             listing = internal_lister(location[0])
             return None if listing is None else [replace(entry, location=(entry.location,))
                                                  for entry in listing]
-        listing = card_lister(location)
-        if listing is not None and location == top:
-            listing.append(CardEntry(INTERNAL_NAME, True, 0, 0, (str(internal.root),)))
-        return listing
+        if location == top:
+            return [CardEntry(INTERNAL_NAME, True, 0, 0,
+                              ("",) if internal is None else (str(internal.root),)),
+                    CardEntry(CARD_NAME, True, 0, 0, location)]
+        return card_lister(location)
     return list_folder
 
 

@@ -2,6 +2,8 @@
 
 #include <stdbool.h>
 
+#include "core/volume_path.h"
+
 static char lower(char letter)
 {
     return letter >= 'A' && letter <= 'Z' ? (char)(letter - 'A' + 'a') : letter;
@@ -31,9 +33,7 @@ SpokenKind spoken_kind_of_name(const char *name, size_t length)
 
 SpokenKind spoken_kind_of(const char *path)
 {
-    while (*path == '/') {
-        path++;
-    }
+    path = volume_strip_path(path);
     size_t length = 0;
     while (path[length] != '\0' && path[length] != '/') {
         length++;

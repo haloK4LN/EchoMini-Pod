@@ -35,7 +35,8 @@ typedef struct SimStorage {
     const char *internal_directory;
     FILE *files[OPEN_FILE_CAPACITY];
     DIR *dirs[OPEN_DIR_CAPACITY];
-    bool owes_internal[OPEN_DIR_CAPACITY];
+    bool dir_in_use[OPEN_DIR_CAPACITY];
+    uint8_t virtual_step[OPEN_DIR_CAPACITY];
     char dir_paths[OPEN_DIR_CAPACITY][PATH_CAPACITY];
 } SimStorage;
 
@@ -84,6 +85,10 @@ bool sim_storage_host_path(const char *path, char *buffer, size_t capacity)
     if (inside != NULL) {
         if (storage.internal_directory != NULL) {
             written = snprintf(buffer, capacity, "%s%s", storage.internal_directory, inside);
+        }
+    } else if ((inside = volume_card_path(path)) != NULL) {
+        if (storage.card_directory != NULL) {
+            written = snprintf(buffer, capacity, "%s%s", storage.card_directory, inside);
         }
     } else if (storage.system_directory != NULL &&
                strncmp(path, SYSTEM_PREFIX, prefix_length) == 0) {
@@ -266,7 +271,7 @@ void sim_storage_close_all(void)
 static int free_dir_slot(void)
 {
     for (int slot = 0; slot < OPEN_DIR_CAPACITY; slot++) {
-        if (storage.dirs[slot] == NULL) {
+        if (!storage.dir_in_use[slot]) {
             return slot;
         }
     }
@@ -277,15 +282,36 @@ bool hal_dir_open(HalDir *dir, const char *path)
 {
     dir->handle = -1;
     int slot = free_dir_slot();
-    char *resolved = slot >= 0 ? storage.dir_paths[slot] : NULL;
-    if (slot < 0 || !sim_storage_host_path(path, resolved, PATH_CAPACITY)) {
+    if (slot < 0) {
+        return false;
+    }
+    if (strcmp(path, "/") == 0) {
+        bool ready = storage.internal_directory != NULL;
+        if (storage.card_directory != NULL) {
+            DIR *probe = opendir(storage.card_directory);
+            ready = ready || probe != NULL;
+            if (probe != NULL) {
+                closedir(probe);
+            }
+        }
+        if (!ready) {
+            return false;
+        }
+        storage.dirs[slot] = NULL;
+        storage.virtual_step[slot] = 0;
+        storage.dir_in_use[slot] = true;
+        dir->handle = slot;
+        return true;
+    }
+    char *resolved = storage.dir_paths[slot];
+    if (!sim_storage_host_path(path, resolved, PATH_CAPACITY)) {
         return false;
     }
     storage.dirs[slot] = opendir(resolved);
     if (storage.dirs[slot] == NULL) {
         return false;
     }
-    storage.owes_internal[slot] = storage.internal_directory != NULL && strcmp(path, "/") == 0;
+    storage.dir_in_use[slot] = true;
     dir->handle = slot;
     return true;
 }
@@ -315,7 +341,22 @@ static bool describe(int slot, const char *name, HalDirEntry *entry)
 
 bool hal_dir_next(HalDir *dir, HalDirEntry *entry)
 {
-    if (dir->handle < 0 || dir->handle >= OPEN_DIR_CAPACITY || storage.dirs[dir->handle] == NULL) {
+    if (dir->handle < 0 || dir->handle >= OPEN_DIR_CAPACITY || !storage.dir_in_use[dir->handle]) {
+        return false;
+    }
+    if (storage.dirs[dir->handle] == NULL) {
+        while (storage.virtual_step[dir->handle] < 2) {
+            uint8_t step = storage.virtual_step[dir->handle]++;
+            if (step == 0 && storage.internal_directory == NULL) {
+                continue;
+            }
+            if (step == 1 && storage.card_directory == NULL) {
+                continue;
+            }
+            *entry = (HalDirEntry){.directory = true, .hidden = false, .size = 0, .modified = 0};
+            strcpy(entry->name, step == 0 ? VOLUME_INTERNAL_NAME : VOLUME_CARD_NAME);
+            return true;
+        }
         return false;
     }
     struct dirent *found = NULL;
@@ -324,20 +365,17 @@ bool hal_dir_next(HalDir *dir, HalDirEntry *entry)
             return true;
         }
     }
-    if (!storage.owes_internal[dir->handle]) {
-        return false;
-    }
-    storage.owes_internal[dir->handle] = false;
-    *entry = (HalDirEntry){.directory = true, .hidden = false, .size = 0, .modified = 0};
-    strcpy(entry->name, VOLUME_INTERNAL_NAME);
-    return true;
+    return false;
 }
 
 void hal_dir_close(HalDir *dir)
 {
-    if (dir->handle >= 0 && dir->handle < OPEN_DIR_CAPACITY && storage.dirs[dir->handle] != NULL) {
-        closedir(storage.dirs[dir->handle]);
-        storage.dirs[dir->handle] = NULL;
+    if (dir->handle >= 0 && dir->handle < OPEN_DIR_CAPACITY && storage.dir_in_use[dir->handle]) {
+        if (storage.dirs[dir->handle] != NULL) {
+            closedir(storage.dirs[dir->handle]);
+            storage.dirs[dir->handle] = NULL;
+        }
+        storage.dir_in_use[dir->handle] = false;
     }
     dir->handle = -1;
 }

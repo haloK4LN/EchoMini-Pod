@@ -364,3 +364,4 @@ STR_SETTINGS_BUTTONS = Botones
 STR_SETTINGS_SYSTEM = Sistema
 STR_MENU_CHAPTERS = Capítulos
 STR_SETTINGS_PLAY_MODE_ICONS = Iconos de aleatorio y repetición
+STR_LIBRARY_TF_CARD = Tarjeta TF

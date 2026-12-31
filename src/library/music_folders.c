@@ -74,7 +74,8 @@ static size_t text_length(const char *text)
 bool music_folders_key(const char *folder, const char *name, uint32_t *key)
 {
     const char *inside = volume_internal_path(folder);
-    const char *top = inside != NULL ? inside : folder;
+    const char *card = volume_card_path(folder);
+    const char *top = inside != NULL ? inside : card != NULL ? card : folder;
     if (top[0] != '/' || top[1] != '\0') {
         return false;
     }

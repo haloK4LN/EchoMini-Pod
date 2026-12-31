@@ -93,8 +93,12 @@ static uint32_t track_count(const MtpSession *mtp)
 static bool track_path(const MtpSession *mtp, uint32_t index, char *path)
 {
     LibraryTrack track;
-    return library_read_track(&mtp->library, index, &track) &&
-           library_read_string(&mtp->library, track.path, path, MTP_TRACK_PATH_CAPACITY);
+    if (!library_read_track(&mtp->library, index, &track) ||
+        !library_read_string(&mtp->library, track.path, path + 1, MTP_TRACK_PATH_CAPACITY - 1)) {
+        return false;
+    }
+    path[0] = '/';
+    return true;
 }
 
 static const char *base_name(const char *path)

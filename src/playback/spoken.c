@@ -3,6 +3,7 @@
 #include <stddef.h>
 
 #include "core/hash.h"
+#include "core/volume_path.h"
 
 enum {
     NAME_CAPACITY = 64,
@@ -12,10 +13,7 @@ enum {
 
 static const char *relative(const char *path)
 {
-    while (*path == '/') {
-        path++;
-    }
-    return path;
+    return volume_strip_path(path);
 }
 
 static size_t text_length(const char *text)

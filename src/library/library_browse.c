@@ -445,9 +445,18 @@ bool browse_folder_name(const Library *library, const LibraryFolder *folder, cha
     while (buffer[length] != '\0') {
         length++;
     }
-    if (folder->parent == ROOT_FOLDER && volume_is_internal_name(buffer, length)) {
+    if (folder->parent != ROOT_FOLDER) {
+        return true;
+    }
+    StringId title = STRING_COUNT;
+    if (volume_is_internal_name(buffer, length)) {
+        title = STR_LIBRARY_INTERNAL_STORAGE;
+    } else if (volume_is_card_name(buffer, length)) {
+        title = STR_LIBRARY_TF_CARD;
+    }
+    if (title != STRING_COUNT) {
         StringBuilder builder = string_builder_make(buffer, capacity);
-        string_builder_append(&builder, i18n_text(STR_LIBRARY_INTERNAL_STORAGE));
+        string_builder_append(&builder, i18n_text(title));
     }
     return true;
 }
